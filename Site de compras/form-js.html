@@ -1,0 +1,302 @@
+
+<script>
+function carregarCards() {
+  google.script.run.withSuccessHandler(function(cards){
+    var data = cards;
+
+    var numRows = data.length;
+    console.log(numRows)
+
+    var cardsContainer = document.getElementById('cardsContainer');
+
+    var card;
+
+    cardsContainer.innerHTML = ""
+
+    for (var i = 0; i <= numRows; i++) {
+      if(i == 0){
+        card = cardSugestao();
+      }
+      else{
+       card = criarCard(data[i-1]);
+      }
+
+      cardsContainer.appendChild(card);
+    }
+
+    
+
+    var filtro = document.getElementById('filtro');
+    var btnfiltro = document.getElementById('btnfiltro');
+
+    btnfiltro.addEventListener('click', function() {
+      var nomeFiltro = filtro.value.toLowerCase();
+      var cards = cardsContainer.getElementsByClassName('card');
+      for (var i = 0; i < cards.length; i++) {
+        var card = cards[i];
+        var nomeCard = card.getElementsByClassName('card-title')[0].innerText.toLowerCase();
+        if (nomeCard.includes(nomeFiltro)) {
+          card.classList.remove('d-none');
+          card.classList.add('d-block');
+        } else {
+          card.classList.remove('d-block');
+          card.classList.add('d-none');
+        }
+      }
+    });
+  }).getCards();
+}
+
+
+function criarCard(data) {
+  var card = document.createElement('div');
+  
+  console.log(data)
+  if(data.icone)
+  {
+    if(data.icone == "icone 1"){
+      var imgicone = "link"
+    }
+    else if(data.icone == "icone 2"){
+      var imgicone = "link"
+    }
+
+    else{
+      var imgicone = "";
+    }
+  }
+  else
+  {
+    var imgicone = "";
+  }
+ 
+    
+  card.classList.add('cardfilter',"text-center");
+  card.innerHTML = `
+    <div class="card">
+
+      <img src="${data.imagem}" style="height: 150px;"/>
+      <img src= ` + imgicone + ` style=" width:20%; position: absolute; top: 0; right: 0; z-index: 1;margin-right:2%" />
+      <img src="https://cdn-icons-png.flaticon.com/512/32/32175.png" onclick= "popup('.popup-desc',${data.id})" style=" width: 11%; position: absolute;top: 0;left: 0;z-index: 1;margin-left: 2%;cursor: pointer;margin-top: 18px;" />
+      <div class="card-body" >
+
+        <div>
+          <h6 class="card-title" id="nome${data.id}"> ${data.codLocal} - ${data.nome}</h6>
+          <p class="card-desc" id="desc${data.id}">${data.descricao}</p>
+        </div> 
+        <div>
+          <i class="card-text">De:</i>
+          <i class="card-text"  style=" margin-left:5%;text-decoration: line-through;color:red">${data.valorAntes}</i>
+          <i class="card-text"  style=" margin-left:5%">Por:</i>
+          <i class="card-text"  style=" margin-left:5%"><b>${data.valorAtual}</b></i>
+          
+        </div>
+        
+        <div style="display: block;">
+          <br>
+          <i class="card-text" >Quantidade:</i>
+          <i class="card-text" id="qtd${data.id}" value="valor" style=" margin-left:1%;margin-right:3%">1</i>
+
+          <button class="btn btn-primary btn-sm mx-0" onclick="retirar('qtd${data.id}', 'estoque${data.id}')" style=" margin-left:5%; background-color:#F44336">-</button>
+          <button class="btn btn-primary btn-sm mx-0" onclick="adicionar('qtd${data.id}', 'estoque${data.id}')"  style="background-color:green">+</button>
+        </div>
+        <br>
+        
+        <button class="btn btn-success text-center" 
+                onclick="comprar('qtd${data.id}', 'estoque${data.id}',${data.id})" 
+                style="background-color:green; right:35%; bottom: 15px; position: absolute;">
+          <b>Solicitar</b>
+        </button>
+
+      </div>
+    </div>
+  `;
+  return card;
+}
+
+function cardSugestao(){
+ var card = document.createElement('div');
+
+  card.classList.add('cardfilterSug',"text-center");
+  card.innerHTML = `
+
+    <div class="cardSug" style='background-color: #EFEFEF ;'>
+
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Gear_3.svg/1024px-Gear_3.svg.png" />
+
+      <div class="card-body text-center" >
+
+        <div>
+          <h5 class="card-title">Solicitação de novas Peças</h5>
+          <p class="card-desc" >Faça a solicitação para implementar novas pecas ao nosso catálogo!</p>
+        </div> 
+
+        
+        <button class="btn btn-success"  id="SugestButton" onclick= "popup('.popup-image','0')" style=" background-color:#1155CC"><b>Solicitar</b></button>
+
+      </div>
+    </div>
+  `;
+  return card;
+
+  
+}
+
+window.addEventListener('load', carregarCards);
+
+
+  function adicionar(qtdId, estoqueId) {
+    let qtd = parseInt(document.getElementById(qtdId).innerText);
+
+      qtd++;
+      document.getElementById(qtdId).innerText = qtd;
+    
+  }
+
+  function retirar(qtdId, estoqueId) {
+    let qtd = parseInt(document.getElementById(qtdId).innerText);
+    if (qtd > 1) {
+      qtd--;
+      document.getElementById(qtdId).innerText = qtd;
+    }
+  }
+
+
+  function modalSugestion(){
+    let myModalSim = new bootstrap.Modal(document.getElementById('ModalSug'));
+
+    myModalSim.show();
+  }
+
+
+
+  function enviarSug() {
+
+  var form = document.getElementById('meuFormulario');
+
+  event.preventDefault();
+  form.classList.add('was-validated');
+
+  if(form.checkValidity()) 
+  {
+    let myModalSubmit = new bootstrap.Modal(document.getElementById('ModalSubmit'));
+
+    myModalSubmit.show();
+
+    document.querySelector('.popup-image').style.display = 'none';
+
+    var infoSug = {};
+
+    infoSug.icone = document.getElementById("icone").value;
+    infoSug.negocio = document.getElementById("negocio").value;
+    infoSug.area = document.getElementById("area").value;
+    infoSug.aplicacao = document.getElementById("aplicacao").value;
+    infoSug.qtdInicial = document.getElementById("qtdInicial").value;
+    infoSug.prazo = document.getElementById("prazo").value;
+    infoSug.almox = document.getElementById("almox").value;
+    infoSug.matOrigin = document.getElementById("matOrigin").value;
+    infoSug.esforco = document.getElementById("esforco").value;
+    infoSug.temp = document.getElementById("temp").value;
+    infoSug.precisao = document.getElementById("precisao").value;
+    infoSug.img = document.getElementById("img").value;
+    infoSug.link = document.getElementById("link").value;
+
+
+    google.script.run.userClickedSug(infoSug);
+
+    resetForm();
+  }
+};
+
+function resetForm() {
+  var form = document.getElementById('meuFormulario');
+  form.reset();
+  form.classList.remove('was-validated'); 
+}
+
+
+
+function popup(classe, id){
+  
+  document.querySelector(classe).style.display = 'block';
+  
+  
+  if(id != "0"){
+    carregaInfo(id);
+  }
+  else{
+    document.querySelector('#cardsContainer').style.display = 'none';
+    window.scrollTo(0, 0);
+  }
+}
+
+function closePopup(classe)
+{
+  document.querySelector(classe).style.display = 'none';
+  document.querySelector('#cardsContainer').style.display = 'block';
+  
+  if(classe == '.popup-desc')
+  {
+    document.querySelector("#conteudo").style.display = "none";
+    document.querySelector("#botaoDesc").style.display = "none";
+    document.querySelector("#spanDesc").style.display = "none";
+    document.querySelector('#loading').style.display = "block";
+  }
+}
+
+function carregaInfo(id){
+  google.script.run.withSuccessHandler(function(cards){
+    var data = cards;
+
+    var dataId = cards[id-1];
+
+    console.log(dataId)
+
+    document.getElementById('codAlmox').innerHTML = "<b>Código do Estoque: </b>" + dataId.codAlmox;
+    document.getElementById('nomeDesc').innerHTML = "<b>Nome do Item: </b>" + dataId.nome;
+    document.getElementById('descDesc').innerHTML = "<b>Descrição do Item: </b>" + dataId.descricao;
+    document.getElementById('valorAtualDesc').innerHTML = "<b>Valor do Item: </b> " + dataId.valorAtual;
+    document.getElementById('material').innerHTML = "<b>Material do Item: </b>" + dataId.material;
+
+    document.querySelector("#conteudo").style.display = "block";
+    document.querySelector("#botaoDesc").style.display = "block";
+    document.querySelector("#spanDesc").style.display = "block";
+    document.querySelector('#loading').style.display = "none";
+    
+  }).getCards();
+}
+
+
+
+let pedidoAtual = {};
+
+function comprar(qtdId, estoqueId, id) {
+  pedidoAtual = {
+    nome: document.getElementById("nome" + id).innerText,
+    desc: document.getElementById("desc" + id).innerText,
+    qtd: document.getElementById(qtdId).innerText,
+    idqtd: qtdId
+  };
+
+  document.getElementById('modalNome').textContent = pedidoAtual.nome;
+  document.getElementById('modalDesc').textContent = pedidoAtual.desc;
+  document.getElementById('modalQtd').textContent = pedidoAtual.qtd;
+
+  let myModalSim = new bootstrap.Modal(document.getElementById('exampleModalSim'));
+  myModalSim.show();
+}
+
+function confirmarCompra() {
+  google.script.run.userClicked(pedidoAtual);
+  console.log(pedidoAtual)
+
+  console.log("qtd"+ pedidoAtual.idqtd)
+  document.getElementById(pedidoAtual.idqtd).innerText = 1;
+
+  let modalSimConfirm = new bootstrap.Modal(document.getElementById('ModalSimConfirm'));
+  modalSimConfirm.show();
+
+  let modal = bootstrap.Modal.getInstance(document.getElementById('exampleModalSim'));
+  modal.hide();
+}
+</script>
